@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="/assets/icon.png" />
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="vendor/tom-select/css/tom-select.default.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261211b&login=1" />
+  <link rel="stylesheet" href="styles.css?v=20261211c&login=1" />
   <style>
     .profile-inherit { opacity: 0.45; }
     .profile-override-label { font-size: 0.82rem; font-weight: 500; margin-left: auto; display: inline-flex; gap: 0.4rem; align-items: center; cursor: pointer; color: var(--text-secondary); }
@@ -47,27 +47,39 @@
     </header>
 
     <section class="card auth-card">
-      <div class="login-brand">
-        <img src="/assets/favicon.svg" alt="" />
-        <span>NZBStreamer</span>
-      </div>
-      <div class="login-intro">
-        <p class="login-eyebrow">Control room</p>
-        <h2>Admin Dashboard</h2>
-        <p class="hint">Secure access to your addon settings,<br />profiles and streaming activity.</p>
-      </div>
-      <form id="loginForm">
-        <div class="field-row">
-          <label for="usernameInput">Username</label>
-          <input id="usernameInput" name="username" type="text" autocomplete="username" required autofocus />
+      <div class="login-head">
+        <div class="login-brand">
+          <img src="/assets/favicon.svg" alt="" />
+          <span>NZBStreamer</span>
         </div>
-        <div class="field-row">
-          <label for="passwordInput">Password</label>
-          <input id="passwordInput" name="password" type="password" autocomplete="current-password" required />
-        </div>
-        <button id="loadConfig" class="secondary" type="submit">Sign in</button>
-      </form>
-      <p id="authError" class="error hidden"></p>
+        <p class="hint">Sign in to continue</p>
+      </div>
+      <div class="login-card">
+        <form id="loginForm">
+          <div class="field-row">
+            <label for="usernameInput">Username</label>
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+              <input id="usernameInput" name="username" type="text" placeholder="Enter username" autocomplete="username" required autofocus />
+            </span>
+          </div>
+          <div class="field-row">
+            <label for="passwordInput">Password</label>
+            <span class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+              <input id="passwordInput" name="password" type="password" placeholder="Enter password" autocomplete="current-password" required />
+              <button id="passwordToggle" class="input-toggle" type="button" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
+              </button>
+            </span>
+          </div>
+          <button id="loadConfig" class="secondary" type="submit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+            <span id="loadConfigLabel">Sign in</span>
+          </button>
+        </form>
+        <p id="authError" class="error hidden"></p>
+      </div>
     </section>
 
     <section class="card hidden" id="configSection">

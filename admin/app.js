@@ -444,7 +444,7 @@
 
   function markLoading(isLoading) {
     loadButton.disabled = isLoading;
-    loadButton.textContent = isLoading ? "Signing in..." : "Sign in";
+    document.getElementById("loadConfigLabel").textContent = isLoading ? "Signing in..." : "Sign in";
   }
 
   function markSaving(isSaving) {
@@ -3209,6 +3209,14 @@
       markSaving(false);
     }
   }
+
+  // The eye button in the password field shows or hides the password.
+  document.getElementById("passwordToggle").addEventListener("click", (event) => {
+    const show = passwordInput.type === "password";
+    passwordInput.type = show ? "text" : "password";
+    event.currentTarget.setAttribute("aria-pressed", String(show));
+    event.currentTarget.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
 
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();

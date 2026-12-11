@@ -3648,62 +3648,121 @@ button.ghost.danger:hover {
   color: var(--accent);
 }
 
+/* Login, built like the Komandorr login: logo and tagline above a card with icon fields, an eye button in the
+   password field and a neutral sign-in button. */
 body:not(.has-config) .container > .auth-card {
-  width: min(430px, 100%);
-  padding: 40px;
-  border-top: 2px solid var(--accent);
-  background: var(--bg-card);
+  width: min(448px, 100%);
+  padding: 0;
+  gap: 1.75rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
-body:not(.has-config) #loadConfig {
-  color: #141414;
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  min-height: 46px;
-  font-size: 1rem;
-}
-body:not(.has-config) #loadConfig:hover {
-  color: #141414;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  filter: brightness(1.07);
-}
-.container > .auth-card {
-  border-radius: var(--radius-lg);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
-  animation: rise 0.45s var(--ease);
-}
-.login-brand {
-  justify-content: center;
-  font-size: 1.7rem;
-}
-.login-brand img {
-  width: 36px;
-  height: 36px;
-}
-.login-intro {
+.login-head {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.75rem;
   text-align: center;
 }
-.login-eyebrow {
+.login-head .hint {
   margin: 0;
-  color: var(--accent);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  color: var(--text-muted);
 }
-.auth-card .login-intro h2 {
+.login-card {
+  display: grid;
+  gap: 1rem;
+  padding: 2rem;
+  border: 1px solid var(--border-soft);
+  border-top: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-soft);
+}
+body:not(.has-config) #loginForm {
+  gap: 1.35rem;
+}
+body:not(.has-config) #loginForm label {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.input-icon {
+  position: relative;
   display: block;
-  margin: 0;
-  font-size: 1.65rem;
-  line-height: 1.2;
 }
-.auth-card .login-intro h2::before {
+.input-icon > svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+body:not(.has-config) #loginForm .input-icon input {
+  padding: 0.8rem 2.75rem 0.8rem 2.6rem;
+  font-weight: 500;
+}
+.input-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  background: transparent;
+  transform: translateY(-50%);
+}
+.input-toggle:hover,
+.input-toggle[aria-pressed="true"] {
+  color: var(--text-primary);
+  background: transparent;
+}
+.input-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+body:not(.has-config) #loadConfig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--text-primary);
+  border: 1px solid var(--border-soft);
+  background: var(--bg-card);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+body:not(.has-config) #loadConfig:hover {
+  color: var(--text-primary);
+  border-color: var(--line-strong);
+  background: var(--surface-raised);
+  filter: none;
+}
+body:not(.has-config) #loadConfig svg {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 520px) {
+  .login-card {
+    padding: 1.5rem 1.2rem;
+  }
+}
+/* The same form shows as a plain card above the settings when the session has expired. */
+.has-config .auth-card .login-head {
   display: none;
 }
-.login-intro .hint {
-  color: var(--text-muted);
-  line-height: 1.65;
+.has-config .auth-card .login-card {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 @keyframes rise {
   from {
