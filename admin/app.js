@@ -2372,7 +2372,13 @@
       syncSettingsNavigation();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
-    settingsNav.appendChild(dashboardButton);
+    const overviewGroup = document.createElement("div");
+    overviewGroup.className = "sidebar-category";
+    const overviewLabel = document.createElement("span");
+    overviewLabel.className = "sidebar-label";
+    overviewLabel.textContent = "Overview";
+    overviewGroup.append(overviewLabel, dashboardButton);
+    settingsNav.appendChild(overviewGroup);
     const categories = [
       "Streams",
       "Indexers",
@@ -2385,6 +2391,7 @@
       "Protection",
       "Providers",
       "Addon",
+      "Metadata",
       "Metadata",
       "Metadata",
       "Addon",
@@ -2403,6 +2410,7 @@
       "Notifications",
       "TMDb Metadata",
       "TVDB ID Mapping",
+      "Daily Shows",
       "Addon Metadata",
     ];
     const icons = [
@@ -2419,6 +2427,7 @@
       "bell",
       "film",
       "database",
+      "calendar-days",
       "settings-2",
     ];
     const categoryGroups = new Map();

@@ -3097,32 +3097,44 @@ h3 {
   letter-spacing: 0;
 }
 .sidebar-label {
-  margin: 10px 12px 2px;
-  font-size: 0.66rem;
+  margin: 14px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--accent);
 }
-.sidebar-label:first-child {
-  margin-top: 2px;
+#settingsNav > .sidebar-category > .sidebar-label:first-child {
+  margin: 14px 12px 4px;
 }
-.sidebar-links,
+#settingsNav > .sidebar-category:first-child > .sidebar-label:first-child {
+  margin-top: 0;
+}
+.sidebar-links {
+  gap: 0;
+}
 .sidebar-category {
-  gap: 2px;
+  gap: 4px;
 }
 .sidebar-link,
 .sidebar-help {
-  min-height: 34px;
+  min-height: 38px;
   padding: 0 12px;
   gap: 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   color: var(--text-muted);
-  font-size: 0.92rem;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: normal;
   transition:
     background 0.15s var(--ease),
     color 0.15s var(--ease);
 }
 .sidebar-link svg,
 .sidebar-help svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
   opacity: 0.75;
   transition: opacity 0.15s;
 }
@@ -3137,9 +3149,9 @@ h3 {
 .sidebar-link.active {
   background: var(--accent-soft) !important;
   border-color: transparent !important;
-  box-shadow: inset 3px 0 0 var(--accent);
-  color: var(--text-primary) !important;
-  font-weight: 600;
+  box-shadow: none;
+  color: var(--accent) !important;
+  font-weight: 400;
 }
 .sidebar-link.active svg {
   opacity: 1;
@@ -4340,4 +4352,168 @@ input[type="checkbox"]:disabled {
 }
 .has-config .login-footer {
   display: none;
+}
+
+/* ---- Same typography, buttons, fields and layout as the StreamNet admin panel ---- */
+:root {
+  font-size: 16px;
+  line-height: 1.5;
+}
+body {
+  line-height: normal;
+}
+.app-brand {
+  padding: 0 4px 34px;
+  font-size: 20px;
+}
+.page-identity h1 {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.page-identity > span {
+  font-size: 12px;
+}
+.page-identity strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+.sidebar-footer {
+  padding-top: 18px;
+}
+.version-badge {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hint {
+  font-size: 13px;
+  line-height: 1.7;
+}
+p.warning,
+.actions .warning {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.field-hint,
+.group .field-hint {
+  font-size: 11px;
+  line-height: 1.5;
+}
+#configForm > section.group > h3,
+#configForm > section.group > .dashboard-heading h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+#refreshDashboard svg,
+.dashboard-heading button svg {
+  width: 16px;
+  height: 16px;
+}
+.group h3 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.group label {
+  font-size: 12px;
+  font-weight: 700;
+}
+.group label.checkbox,
+.group .checkbox {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="url"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="email"],
+textarea,
+select {
+  min-height: 0;
+  padding: 11px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: normal;
+}
+select {
+  padding-right: 36px;
+}
+textarea {
+  font-family: Consolas, ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.primary,
+.secondary,
+button.ghost {
+  min-height: 30px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: normal;
+}
+.primary svg,
+.secondary svg,
+button.ghost svg {
+  width: 14px;
+  height: 14px;
+}
+.primary,
+.actions .primary,
+.primary:hover,
+.actions .primary:hover {
+  background: var(--accent-gradient);
+}
+
+table th,
+.info-table th {
+  background: var(--surface-raised);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+table td,
+.info-table td {
+  font-size: 13px;
+}
+
+@media (min-width: 801px) {
+  .container:has(> .app-sidebar) {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  .has-config .container:has(> .app-sidebar) > header {
+    width: min(1600px, calc(100% - 32px));
+    max-width: none;
+    height: auto;
+    min-height: 30px;
+    margin: 22px auto 14px;
+    padding: 0 4px;
+  }
+  .has-config .container:has(> .app-sidebar) > .auth-card,
+  .has-config .container:has(> .app-sidebar) > #configSection {
+    width: min(1600px, calc(100% - 32px));
+    max-width: none;
+    margin: 0 auto 16px;
+  }
+  .has-config .container:has(> .app-sidebar) > .help-content {
+    width: min(1600px, calc(100% - 32px));
+    max-width: none;
+    margin: 0 auto 16px;
+  }
+  #configSection #configForm > section.group,
+  #configSection > section.group {
+    padding: 30px 36px 60px;
+  }
 }
