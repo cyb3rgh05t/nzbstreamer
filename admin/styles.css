@@ -3091,7 +3091,7 @@ h3 {
   margin: 10px 12px 2px;
   font-size: 0.66rem;
   letter-spacing: 0.14em;
-  color: var(--text-muted);
+  color: var(--accent);
 }
 .sidebar-label:first-child {
   margin-top: 2px;
