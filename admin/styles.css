@@ -1,17 +1,18 @@
 :root {
   color-scheme: dark;
+  /* Palette of the Nimbus panel (neutral greys, the same amber), shared with the StreamNet admin panel. */
   --theme-primary: #e5a209;
-  --theme-primary-container: #151311;
-  --theme-secondary: #241f1a;
-  --theme-secondary-container: #241f1a;
-  --theme-background: #0e0d0c;
-  --theme-surface: #1c1916;
-  --theme-surface-variant: #1c1916;
+  --theme-primary-container: #1f1f1f;
+  --theme-secondary: #292929;
+  --theme-secondary-container: #292929;
+  --theme-background: #141414;
+  --theme-surface: #1f1f1f;
+  --theme-surface-variant: #1f1f1f;
   --theme-on-background: #e5a209;
-  --theme-on-surface: #f5f0e8;
-  --theme-outline: rgba(255, 255, 255, 0.08);
+  --theme-on-surface: #f5f5f5;
+  --theme-outline: #3a3a3a;
   --cffy-theme-light-a0: #ffffff;
-  --cffy-theme-dark-a0: #17110a;
+  --cffy-theme-dark-a0: #141414;
   --cffy-theme-primary-a0: #e5a209;
   --cffy-theme-primary-a10: #e8ac3e;
   --cffy-theme-primary-a20: #ebb55a;
@@ -28,56 +29,52 @@
   --cffy-theme-surface-a10: var(--theme-surface);
   --cffy-theme-surface-a20: var(--theme-secondary-container);
   --cffy-theme-surface-a30: var(--theme-outline);
-  --cffy-theme-surface-a40: #4a4238;
-  --cffy-theme-surface-a50: #6b6154;
+  --cffy-theme-surface-a40: #4a4a4a;
+  --cffy-theme-surface-a50: #6b6b6b;
   --cffy-theme-surface-tonal-a0: var(--theme-primary-container);
   --cffy-theme-surface-tonal-a10: var(--theme-secondary);
   --cffy-theme-surface-tonal-a20: var(--theme-secondary-container);
   --cffy-theme-surface-tonal-a30: var(--theme-outline);
-  --cffy-theme-surface-tonal-a40: #6b6154;
-  --cffy-theme-surface-tonal-a50: #857a6b;
-  --cffy-theme-success-a0: #13e83a;
-  --cffy-theme-success-a10: #69ee6f;
-  --cffy-theme-success-a20: #96f497;
+  --cffy-theme-surface-tonal-a40: #6b6b6b;
+  --cffy-theme-surface-tonal-a50: #858585;
+  --cffy-theme-success-a0: #22c55e;
+  --cffy-theme-success-a10: #22c55e;
+  --cffy-theme-success-a20: #4ade80;
   --cffy-theme-warning-a0: #f0b01a;
-  --cffy-theme-warning-a10: #f4c161;
+  --cffy-theme-warning-a10: #f4bd3f;
   --cffy-theme-warning-a20: #f7d18d;
-  --cffy-theme-danger-a0: #ff312e;
-  --cffy-theme-danger-a10: #ff6a5d;
-  --cffy-theme-danger-a20: #ff9486;
-  --cffy-theme-info-a0: #2daaf7;
-  --cffy-theme-info-a10: #65bcfa;
-  --cffy-theme-info-a20: #8fcdfc;
+  --cffy-theme-danger-a0: #ef4444;
+  --cffy-theme-danger-a10: #ef4444;
+  --cffy-theme-danger-a20: #f87171;
+  --cffy-theme-info-a0: #38bdf8;
+  --cffy-theme-info-a10: #38bdf8;
+  --cffy-theme-info-a20: #7dd3fc;
   --font-base:
     Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
   --bg-body: var(--theme-background);
-  --bg-overlay: radial-gradient(
-    1100px 560px at 12% -8%,
-    rgba(229, 162, 9, 0.08),
-    transparent 60%
-  );
-  --bg-card: #1c1916;
-  --bg-panel: #1c1916;
-  --bg-input: #14110e;
+  --bg-overlay: none;
+  --bg-card: #1f1f1f;
+  --bg-panel: #1f1f1f;
+  --bg-input: #141414;
   --border-soft: var(--theme-outline);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --line-strong: rgba(229, 162, 9, 0.4);
+  --line-strong: rgba(229, 162, 9, 0.45);
   --accent-soft: rgba(229, 162, 9, 0.12);
-  --surface-raised: #241f1a;
-  --surface-hover: #2a251f;
+  --surface-raised: #292929;
+  --surface-hover: #303030;
   --shadow-soft: 0 2px 10px rgba(0, 0, 0, 0.25);
   --shadow-lift: none;
-  --radius-lg: 14px;
-  --radius-md: 10px;
-  --radius-sm: 6px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
   --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
   --text-primary: var(--theme-on-surface);
-  --text-secondary: #cdc3b4;
-  --text-muted: #9c8f7f;
+  --text-secondary: #d4d4d4;
+  --text-muted: #a3a3a3;
   --accent: var(--theme-primary);
   --accent-strong: var(--cffy-theme-primary-a20);
-  --accent-gradient: linear-gradient(135deg, #e5a209, #ce8017);
+  --accent-gradient: linear-gradient(135deg, #e5a209, #f4bd3f);
   --success: var(--cffy-theme-success-a10);
   --danger: var(--cffy-theme-danger-a10);
   --warning: var(--cffy-theme-warning-a10);
@@ -96,16 +93,12 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(8, 14, 22, 0.8);
+  background: transparent;
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(
-    180deg,
-    rgba(53, 213, 255, 0.75),
-    rgba(63, 139, 255, 0.75)
-  );
+  background: rgba(229, 162, 9, 0.28);
   border-radius: 999px;
 }
 
@@ -1601,12 +1594,8 @@ button.ghost.danger:hover {
 
 /* Streaming Mode Section */
 .streaming-mode-section {
-  background: linear-gradient(
-    135deg,
-    rgba(53, 201, 255, 0.08) 0%,
-    rgba(79, 140, 255, 0.05) 100%
-  );
-  border: 1px solid rgba(53, 201, 255, 0.25);
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
 }
 
 .streaming-mode-section h3 {
@@ -3080,26 +3069,23 @@ h3 {
 }
 
 .app-sidebar {
-  background: #151311;
+  background: var(--bg-card);
   border-right: 1px solid var(--border-soft);
 }
 @media (min-width: 801px) {
   .app-sidebar {
-    padding: 26px 16px 20px;
+    padding: 22px 10px 16px;
   }
   .app-brand {
     padding: 0 8px 30px;
   }
 }
 .container:has(> .app-sidebar) {
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 240px minmax(0, 1fr);
 }
 .app-brand {
   font-size: 1.3rem;
   letter-spacing: 0;
-}
-.brand-mark {
-  filter: drop-shadow(0 8px 24px rgba(229, 162, 9, 0.18));
 }
 .sidebar-label {
   margin: 10px 12px 2px;
@@ -3402,9 +3388,7 @@ h3 {
   border: 1px solid var(--line-strong);
   border-left: 3px solid var(--accent);
   border-radius: 8px;
-  background:
-    linear-gradient(120deg, var(--accent-soft), transparent 70%),
-    var(--bg-panel);
+  background: var(--bg-panel);
 }
 .profile-editor > .hint {
   margin: 0;
@@ -3578,15 +3562,15 @@ button.ghost:active {
 }
 .primary,
 .actions .primary {
-  color: #17110a;
-  border: 1px solid var(--accent);
-  background: linear-gradient(135deg, var(--accent), #ce8017);
+  color: #141414;
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   box-shadow: none;
 }
 .primary:hover,
 .actions .primary:hover {
-  color: #17110a;
-  background: linear-gradient(135deg, var(--accent), #ce8017);
+  color: #141414;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   filter: brightness(1.07);
   transform: none;
   box-shadow: none;
@@ -3652,7 +3636,7 @@ button.ghost.danger:hover {
 .warning {
   background: var(--accent-soft);
   border-color: var(--line-strong);
-  color: #ddcfbc;
+  color: #d4d4d4;
   font-weight: 500;
 }
 .error {
@@ -3668,18 +3652,18 @@ body:not(.has-config) .container > .auth-card {
   width: min(430px, 100%);
   padding: 40px;
   border-top: 2px solid var(--accent);
-  background:
-    linear-gradient(135deg, var(--accent-soft), transparent 55%), var(--bg-card);
+  background: var(--bg-card);
 }
 body:not(.has-config) #loadConfig {
-  color: #17110a;
-  border-color: var(--accent);
-  background: linear-gradient(135deg, var(--accent), #ce8017);
-  box-shadow: 0 4px 16px rgba(229, 162, 9, 0.18);
+  color: #141414;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+  min-height: 46px;
+  font-size: 1rem;
 }
 body:not(.has-config) #loadConfig:hover {
-  color: #17110a;
-  background: linear-gradient(135deg, var(--accent), #ce8017);
+  color: #141414;
+  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
   filter: brightness(1.07);
 }
 .container > .auth-card {
@@ -3694,7 +3678,6 @@ body:not(.has-config) #loadConfig:hover {
 .login-brand img {
   width: 36px;
   height: 36px;
-  filter: drop-shadow(0 8px 24px rgba(229, 162, 9, 0.18));
 }
 .login-intro {
   display: grid;
@@ -4028,11 +4011,6 @@ input[type="checkbox"]:disabled {
 }
 #dashboardPanel {
   border-top: 2px solid var(--accent);
-  background-image: linear-gradient(
-    135deg,
-    var(--accent-soft),
-    transparent 35%
-  );
 }
 #dashboardPanel h3 {
   display: flex;
@@ -4050,20 +4028,7 @@ input[type="checkbox"]:disabled {
   position: relative;
   overflow: hidden;
   border-top: 2px solid var(--line-strong);
-  background:
-    linear-gradient(135deg, var(--accent-soft), transparent 85%),
-    var(--bg-input);
-}
-.dashboard-tile::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0 0 0 100%;
-  background: var(--accent-soft);
-  pointer-events: none;
+  background: var(--bg-input);
 }
 .dashboard-tile-label {
   color: var(--text-secondary);
@@ -4075,8 +4040,7 @@ input[type="checkbox"]:disabled {
 }
 .dashboard-block {
   border-left: 3px solid var(--line-strong);
-  background:
-    linear-gradient(90deg, var(--accent-soft), transparent 40%), var(--bg-input);
+  background: var(--bg-input);
 }
 .dashboard-block > h3 {
   padding-bottom: 0.8rem;
@@ -4184,11 +4148,6 @@ input[type="checkbox"]:disabled {
   gap: 1.25rem;
   grid-template-columns: minmax(0, 1fr);
   border-top: 2px solid var(--accent);
-  background-image: linear-gradient(
-    120deg,
-    var(--accent-soft),
-    transparent 55%
-  );
 }
 .manifest-heading {
   grid-column: 1 / -1;
@@ -4244,11 +4203,6 @@ input[type="checkbox"]:disabled {
 
 .container > #configSection .group.addon-metadata {
   border-top: 2px solid var(--accent);
-  background-image: linear-gradient(
-    120deg,
-    var(--accent-soft),
-    transparent 55%
-  );
 }
 .addon-metadata > h3 {
   padding-bottom: 1rem;
