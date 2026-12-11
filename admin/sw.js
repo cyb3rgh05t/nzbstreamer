@@ -1,4 +1,4 @@
-const CACHE_NAME = "nzbstreamer-admin-v11";
+const CACHE_NAME = "nzbstreamer-admin-v12";
 const ASSETS = [
   "./",
   "./index.html",

@@ -9,6 +9,9 @@ const EASYNEWS_SEARCH_STANDALONE_TIMEOUT_MS = 7000;
 const EASYNEWS_NZB_DOWNLOAD_TIMEOUT_MS = 30000;
 const DEFAULT_MIN_SIZE_MB = 100;
 const MAX_RESULTS_PER_PAGE = 250;
+// Up to 3 pages (750 results); stop paging once this budget is spent so the overall search timeout still holds.
+const EASYNEWS_MAX_PAGES = 3;
+const EASYNEWS_PAGINATION_BUDGET_MS = 4000;
 const TOKEN_SPLIT_REGEX = /[^\w]+/gu;
 const STOPWORDS = new Set(['the', 'a', 'an', 'and', 'of', 'in', 'for', 'on']);
 const QUALITY_REGEX = /(4320|2160|1440|1080|720|576|540|480|360)\s*(p|i)?/i;
@@ -514,7 +517,19 @@ function filterAndMap(jsonData, options) {
           return;
         }
       }
-      if (queryMeta?.season && parsedSeason && queryMeta.season !== parsedSeason) {
+      const matchesAirDate = () => {
+        if (!queryMeta?.airDate) return false;
+        const targetDates = [
+          queryMeta.airDate,
+          ...(queryMeta.alternateAirDates || []).map((a) => (typeof a === 'string' ? a : a?.airDate)),
+        ].filter(Boolean);
+        if (parsedRelease?.date && targetDates.includes(parsedRelease.date)) return true;
+        const rawTitle = String(title || '').toLowerCase();
+        return targetDates.some((td) => [td.replace(/-/g, '.'), td, td.replace(/-/g, ' ')].some((variant) => rawTitle.includes(variant)));
+      };
+      const airDateMatched = matchesAirDate();
+
+      if (!airDateMatched && queryMeta?.season && parsedSeason && queryMeta.season !== parsedSeason) {
         if (debugEnabled) {
           console.log('[EASYNEWS] Strict match failed (season mismatch)', {
             title,
@@ -525,7 +540,7 @@ function filterAndMap(jsonData, options) {
         }
         return;
       }
-      if (queryMeta?.episode && parsedEpisode && queryMeta.episode !== parsedEpisode) {
+      if (!airDateMatched && queryMeta?.episode && parsedEpisode && queryMeta.episode !== parsedEpisode) {
         if (debugEnabled) {
           console.log('[EASYNEWS] Strict match failed (episode mismatch)', {
             title,
@@ -544,12 +559,6 @@ function filterAndMap(jsonData, options) {
           query: strictTitlePhrase,
         });
       }
-    }
-
-    if (queryMeta) {
-      if (queryMeta.year && titleMeta.year && queryMeta.year !== titleMeta.year) return;
-      if (queryMeta.season && titleMeta.season && queryMeta.season !== titleMeta.season) return;
-      if (queryMeta.episode && titleMeta.episode && queryMeta.episode !== titleMeta.episode) return;
     }
 
     if (tokenSet.size > 0) {
@@ -587,39 +596,76 @@ function filterAndMap(jsonData, options) {
   return items;
 }
 
-async function fetchSearchResults(query, authOverride = null) {
-  const params = new URLSearchParams();
-  params.set('fly', '2');
-  params.set('sb', '1');
-  params.set('pno', '1');
-  params.set('pby', String(MAX_RESULTS_PER_PAGE));
-  params.set('u', '1');
-  params.set('chxu', '1');
-  params.set('chxgx', '1');
-  params.set('st', 'basic');
-  params.set('gps', query);
-  params.set('vv', '1');
-  params.set('safeO', '0');
-  params.set('s1', 'relevance');
-  params.set('s1d', '-');
-  params.append('fty[]', 'VIDEO');
+async function fetchSearchResults(query, authOverride = null, { maxPages = EASYNEWS_MAX_PAGES } = {}) {
+  const startedAt = Date.now();
+  const allItems = [];
+  let thumbURL = null;
+  let thumbUrl = null;
+  let total = 0;
 
-  const requestUrl = `/2.0/search/solr-search/?${params.toString()}`;
-  const response = await httpClient.get(requestUrl, buildAuthConfig(authOverride));
-  if (response.status === 401 || response.status === 403) {
-    throw new Error('Easynews rejected credentials');
+  for (let page = 1; page <= maxPages; page += 1) {
+    const params = new URLSearchParams();
+    params.set('fly', '2');
+    params.set('sb', '1');
+    params.set('pno', String(page));
+    params.set('pby', String(MAX_RESULTS_PER_PAGE));
+    params.set('u', '1');
+    params.set('chxu', '1');
+    params.set('chxgx', '1');
+    params.set('st', 'basic');
+    params.set('gps', query);
+    params.set('vv', '1');
+    params.set('safeO', '0');
+    params.set('s1', 'relevance');
+    params.set('s1d', '-');
+    params.append('fty[]', 'VIDEO');
+
+    const requestUrl = `/2.0/search/solr-search/?${params.toString()}`;
+    let response;
+    try {
+      response = await httpClient.get(requestUrl, buildAuthConfig(authOverride));
+    } catch (error) {
+      // Keep what earlier pages returned instead of failing the whole search.
+      if (page > 1) break;
+      throw error;
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new Error('Easynews rejected credentials');
+    }
+    if (response.status >= 400) {
+      if (page > 1) break;
+      throw new Error(`Easynews search failed with status ${response.status}`);
+    }
+
+    const data = response.data || {};
+    if (page === 1) {
+      thumbURL = data.thumbURL || null;
+      thumbUrl = data.thumbUrl || null;
+      total = Number(data.total) || 0;
+    }
+
+    const pageItems = Array.isArray(data.data) ? data.data : [];
+    allItems.push(...pageItems);
+
+    if (
+      pageItems.length < MAX_RESULTS_PER_PAGE ||
+      allItems.length >= total ||
+      Date.now() - startedAt > EASYNEWS_PAGINATION_BUDGET_MS
+    ) {
+      break;
+    }
   }
-  if (response.status >= 400) {
-    throw new Error(`Easynews search failed with status ${response.status}`);
-  }
-  return response.data || {};
+
+  return { data: allItems, thumbURL, thumbUrl, total };
 }
 
-function buildQueryMeta({ rawQuery, year, season, episode }) {
+function buildQueryMeta({ rawQuery, year, season, episode, airDate, alternateAirDates }) {
   const markers = extractReleaseMarkers(rawQuery || '');
   if (year) markers.year = year;
   if (typeof season === 'number') markers.season = season;
   if (typeof episode === 'number') markers.episode = episode;
+  if (airDate) markers.airDate = airDate;
+  if (Array.isArray(alternateAirDates)) markers.alternateAirDates = alternateAirDates;
   try {
     const parsed = parseTorrentTitle(rawQuery || '');
     if (parsed?.title) markers.title = parsed.title;
@@ -668,6 +714,8 @@ async function searchEasynews(options = {}) {
     year,
     season,
     episode,
+    airDate,
+    alternateAirDates,
     strictMode = false,
     specialTextOnly = false,
   } = options;
@@ -681,7 +729,7 @@ async function searchEasynews(options = {}) {
   const strict = strictMode && !specialTextOnly && !EASYNEWS_SAFE_TEXT_MODE;
   const strictPhrase = strict ? sanitizePhrase(query) : '';
   const queryTokens = strict ? tokenize(query) : [];
-  const queryMeta = strict ? buildQueryMeta({ rawQuery: query, year, season, episode }) : null;
+  const queryMeta = strict ? buildQueryMeta({ rawQuery: query, year, season, episode, airDate, alternateAirDates }) : null;
   const minBytes = EASYNEWS_MIN_SIZE_BYTES;
   const data = await fetchSearchResults(query);
   const mapped = filterAndMap(data, {
@@ -746,7 +794,7 @@ async function testEasynewsCredentials({ username, password } = {}) {
     throw new Error('Easynews username and password are required');
   }
   const sampleQuery = 'dune';
-  const data = await fetchSearchResults(sampleQuery, trimmed);
+  const data = await fetchSearchResults(sampleQuery, trimmed, { maxPages: 1 });
   const total = Array.isArray(data?.data) ? data.data.length : Number(data?.total) || 0;
   if (total > 0) {
     return `Easynews login verified (sample query returned ${total} result${total === 1 ? '' : 's'})`;

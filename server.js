@@ -136,6 +136,7 @@ const easynewsService = require("./src/services/easynews");
 const {
   toFiniteNumber,
   toPositiveInt,
+  toBoundedInt,
   toBoolean,
   parseCommaList,
   parsePathList,
@@ -268,6 +269,7 @@ const nzbdavService = require("./src/services/nzbdav");
 const specialMetadata = require("./src/services/specialMetadata");
 const tmdbService = require("./src/services/tmdb");
 const tvdbService = require("./src/services/tvdb");
+const dailyShowsService = require("./src/services/dailyShows");
 const animeDatabase = require("./src/services/animeDatabase");
 const autoAdvanceQueue = require("./src/services/autoAdvanceQueue");
 const backgroundTriage = require("./src/services/backgroundTriage");
@@ -303,7 +305,7 @@ setInterval(() => {
 
 const app = express();
 let currentPort = Number(process.env.PORT || 7000);
-const ADDON_VERSION = "1.8.9";
+const ADDON_VERSION = "2.0.1";
 const DEFAULT_ADDON_NAME = "NZBStreamer";
 let serverInstance = null;
 const SERVER_HOST = process.env.SERVER_HOST || "0.0.0.0";
@@ -833,6 +835,7 @@ adminApiRouter.post("/config", async (req, res) => {
     nzbdavService.reloadConfig();
     tmdbService.reloadConfig();
     tvdbService.reloadConfig();
+    dailyShowsService.reloadConfig();
     if (typeof cache.reloadNzbdavCacheConfig === "function") {
       cache.reloadNzbdavCacheConfig();
     }
@@ -1566,8 +1569,23 @@ let TRIAGE_MAX_PARALLEL_NZBS = toPositiveInt(
   process.env.NZB_TRIAGE_MAX_PARALLEL_NZBS,
   16,
 );
-let TRIAGE_STAT_SAMPLE_COUNT = 0;
-let TRIAGE_ARCHIVE_SAMPLE_COUNT = 1;
+const TRIAGE_SAMPLE_COUNT_MAX = 32;
+let TRIAGE_STAT_SAMPLE_COUNT = toBoundedInt(
+  process.env.NZB_TRIAGE_STAT_SAMPLE_COUNT,
+  0,
+  0,
+  TRIAGE_SAMPLE_COUNT_MAX,
+);
+let TRIAGE_ARCHIVE_SAMPLE_COUNT = toBoundedInt(
+  process.env.NZB_TRIAGE_ARCHIVE_SAMPLE_COUNT,
+  1,
+  0,
+  TRIAGE_SAMPLE_COUNT_MAX,
+);
+let TRIAGE_STAT_ERROR_BLOCKS = toBoolean(
+  process.env.NZB_TRIAGE_STAT_ERROR_BLOCKS,
+  false,
+);
 let TRIAGE_REUSE_POOL = toBoolean(process.env.NZB_TRIAGE_REUSE_POOL, true);
 let TRIAGE_NNTP_KEEP_ALIVE_MS = toPositiveInt(
   process.env.NZB_TRIAGE_NNTP_KEEP_ALIVE_MS,
@@ -1625,6 +1643,7 @@ let TRIAGE_BASE_OPTIONS = {
   maxParallelNzbs: TRIAGE_MAX_PARALLEL_NZBS,
   statSampleCount: TRIAGE_STAT_SAMPLE_COUNT,
   archiveSampleCount: TRIAGE_ARCHIVE_SAMPLE_COUNT,
+  statErrorBlocks: TRIAGE_STAT_ERROR_BLOCKS,
   reuseNntpPool: TRIAGE_REUSE_POOL,
   nntpKeepAliveMs: TRIAGE_NNTP_KEEP_ALIVE_MS,
   healthCheckTimeoutMs: TRIAGE_TIME_BUDGET_MS,
@@ -1995,6 +2014,22 @@ function rebuildRuntimeConfig({ log = true } = {}) {
     process.env.NZB_TRIAGE_MAX_PARALLEL_NZBS,
     16,
   );
+  TRIAGE_STAT_SAMPLE_COUNT = toBoundedInt(
+    process.env.NZB_TRIAGE_STAT_SAMPLE_COUNT,
+    0,
+    0,
+    TRIAGE_SAMPLE_COUNT_MAX,
+  );
+  TRIAGE_ARCHIVE_SAMPLE_COUNT = toBoundedInt(
+    process.env.NZB_TRIAGE_ARCHIVE_SAMPLE_COUNT,
+    1,
+    0,
+    TRIAGE_SAMPLE_COUNT_MAX,
+  );
+  TRIAGE_STAT_ERROR_BLOCKS = toBoolean(
+    process.env.NZB_TRIAGE_STAT_ERROR_BLOCKS,
+    false,
+  );
   TRIAGE_REUSE_POOL = toBoolean(process.env.NZB_TRIAGE_REUSE_POOL, true);
   TRIAGE_NNTP_KEEP_ALIVE_MS = toPositiveInt(
     process.env.NZB_TRIAGE_NNTP_KEEP_ALIVE_MS,
@@ -2006,6 +2041,7 @@ function rebuildRuntimeConfig({ log = true } = {}) {
     maxParallelNzbs: TRIAGE_MAX_PARALLEL_NZBS,
     statSampleCount: TRIAGE_STAT_SAMPLE_COUNT,
     archiveSampleCount: TRIAGE_ARCHIVE_SAMPLE_COUNT,
+    statErrorBlocks: TRIAGE_STAT_ERROR_BLOCKS,
     reuseNntpPool: TRIAGE_REUSE_POOL,
     nntpKeepAliveMs: TRIAGE_NNTP_KEEP_ALIVE_MS,
     healthCheckTimeoutMs: TRIAGE_TIME_BUDGET_MS,
@@ -2020,6 +2056,7 @@ function rebuildRuntimeConfig({ log = true } = {}) {
     sharedSecret: ADDON_STREAM_TOKEN,
   });
   diskNzbCache.reloadConfig();
+  dailyShowsService.reloadConfig();
 
   const portChanged =
     previousPort !== undefined && previousPort !== currentPort;
@@ -2128,6 +2165,7 @@ const ADMIN_CONFIG_KEYS = [
   "NZB_TRIAGE_MAX_PARALLEL_NZBS",
   "NZB_TRIAGE_STAT_SAMPLE_COUNT",
   "NZB_TRIAGE_ARCHIVE_SAMPLE_COUNT",
+  "NZB_TRIAGE_STAT_ERROR_BLOCKS",
   "NZB_TRIAGE_MAX_DECODED_BYTES",
   "NZB_TRIAGE_NNTP_HOST",
   "NZB_TRIAGE_NNTP_PORT",
@@ -2146,6 +2184,9 @@ const ADMIN_CONFIG_KEYS = [
   "TMDB_SEARCH_MODE",
   "TVDB_ENABLED",
   "TVDB_API_KEY",
+  "DAILY_SHOWS_ENABLED",
+  "DAILY_SHOWS_AUTO_DETECT",
+  "DAILY_SHOWS_CUSTOM_IDS",
 ];
 
 ADMIN_CONFIG_KEYS.push(
@@ -3053,6 +3094,8 @@ async function streamHandler(req, res) {
         .getMetadataAndTitles({
           imdbId: incomingImdbId,
           type,
+          season: !isAnimeRequest ? (requestedEpisode?.season ?? null) : null,
+          episode: !isAnimeRequest ? (requestedEpisode?.episode ?? null) : null,
         })
         .then((result) => {
           if (result) {
@@ -3072,19 +3115,28 @@ async function streamHandler(req, res) {
         });
     }
 
-    const needsCinemeta =
+    const needsCinemetaForCore =
       !skipMetadataFetch &&
       !shouldUseTmdb &&
       (needsStrictSeriesTvdb ||
         needsRelaxedMetadata ||
         easynewsService.requiresCinemetaMetadata(isSpecialRequest));
+    // Daily-show detection (genres, episode air dates) needs Cinemeta even when TMDb is the primary source.
+    const needsCinemetaForDaily =
+      !skipMetadataFetch &&
+      type === "series" &&
+      dailyShowsService.isEnabled() &&
+      Number.isFinite(requestedEpisode?.season) &&
+      Number.isFinite(requestedEpisode?.episode);
+    const needsCinemeta = needsCinemetaForCore || needsCinemetaForDaily;
 
     let cinemetaPromise = null;
     if (needsCinemeta) {
+      const cinemetaId = incomingImdbId || baseIdentifier;
       const cinemetaPath =
         type === "series"
-          ? `series/${baseIdentifier}.json`
-          : `${type}/${baseIdentifier}.json`;
+          ? `series/${cinemetaId}.json`
+          : `${type}/${cinemetaId}.json`;
       const cinemetaUrl = `${CINEMETA_URL}/${cinemetaPath}`;
       console.log(
         `[CINEMETA] Starting Cinemeta fetch in background from ${cinemetaUrl}`,
@@ -3424,7 +3476,7 @@ async function streamHandler(req, res) {
         console.log(
           `[CINEMETA] Cinemeta fetch completed in ${Date.now() - cinemetaWaitStartTs} ms`,
         );
-        if (cinemetaMeta) {
+        if (cinemetaMeta && needsCinemetaForCore) {
           metaSources.push(cinemetaMeta);
           cinemetaTitleCandidate = pickFirstDefined(
             cinemetaMeta?.name,
@@ -3437,6 +3489,7 @@ async function streamHandler(req, res) {
 
       if (
         type === "series" &&
+        needsCinemetaForCore &&
         !tvdbService.isConfigured() &&
         cinemetaMeta &&
         !metaIds.tvdb
@@ -3542,6 +3595,42 @@ async function streamHandler(req, res) {
           ? stripSeriesSubtitle(movieTitle, isCinemetaTitleSource)
           : movieTitle;
 
+      // Daily/late-night shows are posted by air date, so translate SxxEyy into the broadcast date.
+      let dailyAirDate = null;
+      if (
+        type === "series" &&
+        dailyShowsService.isEnabled() &&
+        Number.isFinite(seasonNum) &&
+        Number.isFinite(episodeNum) &&
+        dailyShowsService.isDailyShow({
+          imdbId: metaIds.imdb,
+          tvdbId: metaIds.tvdb,
+          tmdbId: metaIds.tmdb,
+          cinemetaMeta,
+          title: searchTitle || movieTitle,
+        })
+      ) {
+        console.log(
+          `[DAILY SHOWS] Detected daily show: "${searchTitle || movieTitle}"`,
+        );
+        dailyAirDate = await dailyShowsService.resolveAirDate({
+          seasonNum,
+          episodeNum,
+          cinemetaMeta,
+          tvdbId: metaIds.tvdb,
+          tmdbId: metaIds.tmdb,
+          tmdbService,
+          tvdbService,
+        });
+        if (dailyAirDate) {
+          requestedEpisode = {
+            ...requestedEpisode,
+            airDate: dailyAirDate.airDate,
+            alternateAirDates: dailyAirDate.alternateAirDates,
+          };
+        }
+      }
+
       // Continue with text-based searches using TMDb titles
       const textQueryParts = [];
       let tmdbLocalizedQuery = null;
@@ -3552,6 +3641,8 @@ async function streamHandler(req, res) {
       }
       if (type === "movie" && Number.isFinite(releaseYear)) {
         textQueryParts.push(String(releaseYear));
+      } else if (type === "series" && dailyAirDate) {
+        textQueryParts.push(dailyAirDate.airDateDotted);
       } else if (
         type === "series" &&
         Number.isFinite(seasonNum) &&
@@ -3662,6 +3753,26 @@ async function streamHandler(req, res) {
                   { query: textQueryFallbackValue },
                 );
               }
+
+              if (type === "series" && dailyAirDate && searchTitle) {
+                // Releases name the date differently (2026.08.03 / 2026-08-03) and some indexers still tag SxxEyy.
+                const asciiSearchTitle =
+                  tmdbService.normalizeToAscii(searchTitle);
+                const dailySuffixes = [
+                  dailyAirDate.airDateHyphenated,
+                  ...(dailyAirDate.alternateAirDates || []).map(
+                    (alt) => alt.airDateDotted,
+                  ),
+                  `S${String(seasonNum).padStart(2, "0")}E${String(episodeNum).padStart(2, "0")}`,
+                ];
+                for (const suffix of dailySuffixes) {
+                  const dailyQuery = cleanSearchTitle(
+                    `${asciiSearchTitle} ${suffix}`,
+                    tmdbMetadata?.originalLanguage,
+                  );
+                  if (dailyQuery) addPlan("search", { rawQuery: dailyQuery });
+                }
+              }
             } else {
               console.log(
                 `${INDEXER_LOG_PREFIX} Skipping text search plan (empty after ASCII normalization); will use TMDb titles instead`,
@@ -3721,6 +3832,8 @@ async function streamHandler(req, res) {
             if (!normalizedQuery) return;
             if (type === "movie" && Number.isFinite(releaseYear)) {
               normalizedQuery = `${normalizedQuery} ${releaseYear}`;
+            } else if (type === "series" && dailyAirDate) {
+              normalizedQuery = `${normalizedQuery} ${dailyAirDate.airDateDotted}`;
             } else if (
               type === "series" &&
               Number.isFinite(seasonNum) &&
@@ -3761,6 +3874,8 @@ async function streamHandler(req, res) {
             if (!normalizedQuery) continue;
             if (type === "movie" && Number.isFinite(releaseYear)) {
               normalizedQuery = `${normalizedQuery} ${releaseYear}`;
+            } else if (type === "series" && dailyAirDate) {
+              normalizedQuery = `${normalizedQuery} ${dailyAirDate.airDateDotted}`;
             } else if (
               type === "series" &&
               Number.isFinite(seasonNum) &&
@@ -3825,6 +3940,7 @@ async function streamHandler(req, res) {
             !isSpecialRequest && (type === "movie" || type === "series"),
           normalizeToAscii: tmdbService.normalizeToAscii,
           originalLanguage: tmdbMetadata?.originalLanguage || null,
+          dailyAirDate,
         });
         if (easynewsSearchParams) {
           console.log("[EASYNEWS] Prepared search queries", {
@@ -3980,7 +4096,12 @@ async function streamHandler(req, res) {
             return null;
           }
         })();
-        if (!titleSimilarityCheck(candidateTitle, queryParsedTitle)) {
+        // An exact air-date hit is a stronger signal than title shape (e.g. "Raw" vs "WWE Monday Night Raw").
+        const airDateMatched =
+          type === "series" &&
+          Boolean(dailyAirDate) &&
+          dailyShowsService.matchesDailyAirDate(annotated, dailyAirDate);
+        if (!airDateMatched && !titleSimilarityCheck(candidateTitle, queryParsedTitle)) {
           if (isNewznabDebugEnabled()) {
             console.log(
               `${INDEXER_LOG_PREFIX} Strict text match failed (title similarity too low)`,
@@ -4002,7 +4123,8 @@ async function streamHandler(req, res) {
         if (
           type === "series" &&
           Number.isFinite(seasonNum) &&
-          Number.isFinite(episodeNum)
+          Number.isFinite(episodeNum) &&
+          !airDateMatched
         ) {
           if (!Number.isFinite(annotated?.season) && !annotated?.complete) {
             if (isNewznabDebugEnabled()) {
@@ -4073,20 +4195,26 @@ async function streamHandler(req, res) {
             return false;
           }
         }
-        // For series: if the NZB has a year and we know the release year, reject on mismatch (±1 tolerance)
+        // For series: if the NZB has a year and we know the release year, reject on mismatch (±1 tolerance).
+        // Daily shows are dated by broadcast, so compare against the air-date year instead.
+        const expectedSeriesYear = dailyAirDate
+          ? Number(dailyAirDate.year)
+          : releaseYear;
         if (
           type === "series" &&
-          Number.isFinite(releaseYear) &&
+          Number.isFinite(expectedSeriesYear) &&
           Number.isFinite(annotated?.year)
         ) {
-          if (Math.abs(Number(annotated.year) - Number(releaseYear)) > 1) {
+          if (
+            Math.abs(Number(annotated.year) - Number(expectedSeriesYear)) > 1
+          ) {
             if (isNewznabDebugEnabled()) {
               console.log(
                 `${INDEXER_LOG_PREFIX} Strict text match failed (series year mismatch)`,
                 {
                   title: candidateTitle,
                   year: annotated.year,
-                  expectedYear: releaseYear,
+                  expectedYear: expectedSeriesYear,
                   query: plan.query,
                 },
               );
@@ -5396,9 +5524,12 @@ async function streamHandler(req, res) {
         : null;
       const sizeString = sizeInGB ? `${sizeInGB} GB` : "Size Unknown";
       const releaseInfo = result.release || {};
-      const releaseLanguages = Array.isArray(releaseInfo.languages)
-        ? releaseInfo.languages
-        : [];
+      const releaseLanguages =
+        Array.isArray(result.languages) && result.languages.length > 0
+          ? result.languages
+          : Array.isArray(releaseInfo.languages)
+            ? releaseInfo.languages
+            : [];
       const releaseLanguageLabels = resolveLanguageLabels(releaseLanguages);
       const sourceLanguage = result.language || null;
       const sourceLanguageLabel = resolveLanguageLabel(sourceLanguage);
@@ -5457,6 +5588,8 @@ async function streamHandler(req, res) {
       if (result.easynewsPayload)
         baseParams.set("easynewsPayload", result.easynewsPayload);
       if (result._sourceType) baseParams.set("sourceType", result._sourceType);
+      if (requestedEpisode?.airDate)
+        baseParams.set("airDate", requestedEpisode.airDate);
 
       const cacheKey = nzbdavService.buildNzbdavCacheKey(
         result.downloadUrl,
@@ -6055,6 +6188,8 @@ async function streamHandler(req, res) {
       if (requestedEpisode) {
         smartPlayParams.set("season", String(requestedEpisode.season));
         smartPlayParams.set("episode", String(requestedEpisode.episode));
+        if (requestedEpisode.airDate)
+          smartPlayParams.set("airDate", requestedEpisode.airDate);
       }
       const tmdbEnglishTitle = Array.isArray(tmdbMetadata?.titles)
         ? tmdbMetadata.titles.find((entry) => {
@@ -6095,9 +6230,13 @@ async function streamHandler(req, res) {
         .replace(/^_|_$/g, "");
       let smartPlayFilename;
       if (type === "series" && requestedEpisode) {
-        const s = String(requestedEpisode.season).padStart(2, "0");
-        const e = String(requestedEpisode.episode).padStart(2, "0");
-        smartPlayFilename = `${safeTitle}_S${s}E${e}.mkv`;
+        if (requestedEpisode.airDate) {
+          smartPlayFilename = `${safeTitle}_${requestedEpisode.airDate.replace(/-/g, "_")}.mkv`;
+        } else {
+          const s = String(requestedEpisode.season).padStart(2, "0");
+          const e = String(requestedEpisode.episode).padStart(2, "0");
+          smartPlayFilename = `${safeTitle}_S${s}E${e}.mkv`;
+        }
       } else {
         smartPlayFilename = releaseYear
           ? `${safeTitle}_${releaseYear}.mkv`
@@ -6109,7 +6248,9 @@ async function streamHandler(req, res) {
       // Build Smart Play description with title and episode info
       let smartPlayTitle = searchTitle;
       if (type === "series" && requestedEpisode) {
-        smartPlayTitle = `${searchTitle} S${String(requestedEpisode.season).padStart(2, "0")}E${String(requestedEpisode.episode).padStart(2, "0")}`;
+        smartPlayTitle = requestedEpisode.airDate
+          ? `${searchTitle} ${requestedEpisode.airDate.replace(/-/g, ".")}`
+          : `${searchTitle} S${String(requestedEpisode.season).padStart(2, "0")}E${String(requestedEpisode.episode).padStart(2, "0")}`;
       } else if (releaseYear) {
         smartPlayTitle = `${searchTitle} (${releaseYear})`;
       }

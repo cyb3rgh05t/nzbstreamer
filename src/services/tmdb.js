@@ -493,13 +493,38 @@ async function searchByTitle({ title, type, year = null }) {
 }
 
 /**
+ * Get a single episode's runtime (minutes) from TMDb. Series-level
+ * `episode_run_time` is empty or inaccurate for many shows.
+ */
+async function getEpisodeRuntime(tmdbId, season, episode) {
+  if (!tmdbId || !Number.isInteger(season) || !Number.isInteger(episode)) return null;
+  const cacheKey = getCacheKey('episode-runtime', `${tmdbId}/s${season}e${episode}`, null);
+  const cached = getFromCache(cacheKey);
+  if (cached !== null) {
+    return cached.runtimeMinutes;
+  }
+
+  try {
+    const data = await tmdbRequest(`/tv/${tmdbId}/season/${season}/episode/${episode}`, { language: 'en-US' });
+    const runtime = Number.isFinite(data?.runtime) && data.runtime > 0 ? data.runtime : null;
+    setInCache(cacheKey, { runtimeMinutes: runtime });
+    return runtime;
+  } catch (error) {
+    console.warn(`[TMDB] Episode runtime lookup failed for ${tmdbId} S${season}E${episode}:`, error.message);
+    return null;
+  }
+}
+
+/**
  * Get multiple localized titles for search from TMDb
  * @param {object} options
  * @param {string} options.imdbId - IMDb ID
  * @param {string} options.type - 'movie' or 'series'
+ * @param {number} [options.season] - requested season (series only), used for per-episode runtime
+ * @param {number} [options.episode] - requested episode (series only), used for per-episode runtime
  * @returns {Promise<object>} - { tmdbId, mediaType, originalTitle, titles: [{language, title, year}], year }
  */
-async function getMetadataAndTitles({ imdbId, tmdbId, type }) {
+async function getMetadataAndTitles({ imdbId, tmdbId, type, season = null, episode = null }) {
   if (!isConfigured()) {
     return null;
   }
@@ -561,6 +586,10 @@ async function getMetadataAndTitles({ imdbId, tmdbId, type }) {
     } catch (error) {
       console.warn(`[TMDB] Runtime backfill failed for ${resolvedTmdbId}:`, error.message);
     }
+  }
+  if (mediaType === 'tv') {
+    const episodeRuntime = await getEpisodeRuntime(resolvedTmdbId, season, episode);
+    if (episodeRuntime) runtimeMinutes = episodeRuntime;
   }
   if (runtimeMinutes) {
     console.log(`[TMDB] Runtime for ${resolvedTmdbId}: ${runtimeMinutes} min`);
@@ -798,6 +827,28 @@ async function getLocalizedTitle({ imdbId, type, englishTitle, preferredLanguage
 }
 
 /**
+ * Get an episode's air date (YYYY-MM-DD) from TMDb
+ */
+async function getEpisodeAirDate(tmdbId, season, episode) {
+  if (!isConfigured() || !tmdbId || !Number.isFinite(Number(season)) || !Number.isFinite(Number(episode))) {
+    return null;
+  }
+  const cacheKey = getCacheKey('episode-air-date', `${tmdbId}/s${season}e${episode}`, null);
+  const cached = getFromCache(cacheKey);
+  if (cached !== null) return cached.airDate;
+
+  try {
+    const data = await tmdbRequest(`/tv/${tmdbId}/season/${season}/episode/${episode}`);
+    const airDate = data?.air_date || null;
+    setInCache(cacheKey, { airDate });
+    return airDate;
+  } catch (error) {
+    console.warn(`[TMDB] Failed to fetch air date for tv/${tmdbId} S${season}E${episode}:`, error.message);
+    return null;
+  }
+}
+
+/**
  * Clear the TMDb cache
  */
 function clearCache() {
@@ -812,6 +863,8 @@ module.exports = {
   findByExternalId,
   getDetails,
   getExternalIds,
+  getEpisodeRuntime,
+  getEpisodeAirDate,
   searchByTitle,
   getMetadataAndTitles,
   getLocalizedTitle,

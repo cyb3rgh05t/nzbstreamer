@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="/assets/icon.png" />
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="vendor/tom-select/css/tom-select.default.min.css" />
-  <link rel="stylesheet" href="styles.css?v=20261211c&login=1" />
+  <link rel="stylesheet" href="styles.css?v=20261211d&login=1" />
   <style>
     .profile-inherit { opacity: 0.45; }
     .profile-override-label { font-size: 0.82rem; font-weight: 500; margin-left: auto; display: inline-flex; gap: 0.4rem; align-items: center; cursor: pointer; color: var(--text-secondary); }
@@ -80,6 +80,7 @@
         </form>
         <p id="authError" class="error hidden"></p>
       </div>
+      <p class="login-footer">© 2014 – <span id="loginYear">2026</span><br />Developed with <span class="heart">♥</span> by cyb3rgh05t</p>
     </section>
 
     <section class="card hidden" id="configSection">
@@ -1201,6 +1202,25 @@ health'></textarea>
           </div>
         </section>
 
+        <section class="group" id="dailyShowsGroup">
+          <h3>Daily &amp; Late-Night TV Shows (Air-Date Support)</h3>
+          <p class="hint">Translates standard Stremio <code>SxxExx</code> queries to air dates (<code>YYYY.MM.DD</code>) for daily and late-night shows (e.g. <em>The Daily Show</em>, <em>The Tonight Show</em>, <em>WWE Raw</em>) which are indexed on Usenet by broadcast date rather than season/episode numbers.</p>
+          <div class="field-grid">
+            <label class="checkbox">
+              <input name="DAILY_SHOWS_ENABLED" type="checkbox" />
+              <span>Enable Daily Shows Air-Date Support</span>
+            </label>
+            <label class="checkbox">
+              <input name="DAILY_SHOWS_AUTO_DETECT" type="checkbox" />
+              <span>Auto-detect Daily Shows via Cinemeta (Talk-Show, News, Soap, daily cadence)</span>
+            </label>
+            <label class="wide-field">Custom Daily Show IDs / Titles
+              <input name="DAILY_SHOWS_CUSTOM_IDS" type="text" placeholder="e.g. tt0115147, 71256, WWE Raw" />
+              <span class="field-hint">Comma-separated IMDb IDs (<code>tt...</code>), TVDB IDs, TMDb IDs, or exact show titles to always treat as daily shows. Works alongside or independently of auto-detection.</span>
+            </label>
+          </div>
+        </section>
+
         <section class="group addon-metadata" data-profile-section="Addon Name">
           <h3>Addon Metadata<i data-lucide="settings-2" aria-hidden="true"></i></h3>
           <p class="hint addon-metadata-intro">Customize how your addon appears in Stremio and configure its public connection.</p>
@@ -1274,6 +1294,6 @@ health'></textarea>
   <script src="/utils/templateEngine.js"></script>
   <script src="vendor/lucide.min.js"></script>
   <script src="vendor/tom-select/js/tom-select.complete.min.js"></script>
-  <script src="app.js?v=20261101"></script>
+  <script src="app.js?v=20261211b"></script>
 </body>
 </html>

@@ -188,7 +188,8 @@ The dashboard and stream routes are protected by secret tokens. Rotate secrets/t
 - **Easynews:** `EASYNEWS_ENABLED`, `EASYNEWS_USERNAME`, `EASYNEWS_PASSWORD`, optional size/text-mode flags.
 - **TMDb/TVDb/anime metadata assist:** `TMDB_ENABLED`, `TMDB_API_KEY`, `TMDB_SEARCH_MODE` (`english_only` / `english_and_regional`), `TMDB_SEARCH_LANGUAGES`, `TVDB_ENABLED`, `TVDB_API_KEY`, plus built-in anime ID mapping support.
 - **Stream protection + health checks:** `NZB_STREAM_PROTECTION`, `NZB_AUTO_ADVANCE_STRATEGY`, `NZB_SMART_PLAY_MODE`, and `NZB_TRIAGE_*` NNTP/triage controls.
-- **Archive-check knobs:** `NZB_TRIAGE_HEALTH_METHOD`, `NZB_TRIAGE_STAT_SAMPLE_COUNT`, and `NZB_TRIAGE_ARCHIVE_SAMPLE_COUNT`.
+- **Archive-check knobs:** `NZB_TRIAGE_HEALTH_METHOD`, `NZB_TRIAGE_STAT_SAMPLE_COUNT` (0–32, default 0), `NZB_TRIAGE_ARCHIVE_SAMPLE_COUNT` (0–32, default 1), and `NZB_TRIAGE_STAT_ERROR_BLOCKS` (default `false`; when `true`, NNTP STAT transport errors reject the candidate instead of only adding a warning).
+- **Daily & late-night shows:** `DAILY_SHOWS_ENABLED` (default `true`), `DAILY_SHOWS_AUTO_DETECT` (default `true`; detects talk/news/soap genres, well-known titles and daily-cadence seasons via Cinemeta), and `DAILY_SHOWS_CUSTOM_IDS` (comma-separated IMDb/TVDB/TMDb IDs or exact titles). For these shows the `SxxEyy` request is translated to the broadcast date (`YYYY.MM.DD`) because releases are named by air date.
 
 See `.env.example` for the complete list and defaults.
 

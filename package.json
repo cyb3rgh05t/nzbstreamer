@@ -1,12 +1,12 @@
 {
   "name": "nzbstreamer",
-  "version": "1.8.9",
+  "version": "2.0.1",
   "description": "Usenet-powered web streaming bridge for Streamnet",
   "main": "index.js",
   "scripts": {
     "start": "node server.js",
     "build:parser": "tsc -p tsconfig.parser.json",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test \"src/services/**/*.test.js\""
   },
   "keywords": [],
   "author": "",

@@ -16,15 +16,16 @@ const NEWZNAB_FIELD_SUFFIXES = [
   "INDEXER_ENABLED",
   "PAID",
   "PAID_LIMIT",
-  "ZYCLOPS",
   "SEARCH_UA",
   "DOWNLOAD_UA",
   "PROXY",
 ];
+// Retired fields: no longer read, but still listed so saving the admin form clears them from the runtime env.
+const NEWZNAB_RETIRED_FIELD_SUFFIXES = ["ZYCLOPS"];
 const NEWZNAB_NUMBERED_KEYS = [];
 for (let i = 1; i <= MAX_NEWZNAB_INDEXERS; i += 1) {
   const idx = String(i).padStart(2, "0");
-  NEWZNAB_FIELD_SUFFIXES.forEach((suffix) => {
+  [...NEWZNAB_FIELD_SUFFIXES, ...NEWZNAB_RETIRED_FIELD_SUFFIXES].forEach((suffix) => {
     NEWZNAB_NUMBERED_KEYS.push(`NEWZNAB_${suffix}_${idx}`);
   });
 }
@@ -548,36 +549,6 @@ function extractRequiredIdParams(plan) {
 
 loadCapsCacheFromEnv();
 
-const ZYCLOPS_ENDPOINT = "https://zyclops.elfhosted.com";
-const ZYCLOPS_API_PATH = "/api";
-
-function getZyclopsProviderHost() {
-  return (process.env.NZB_TRIAGE_NNTP_HOST || "").trim();
-}
-
-function applyZyclopsTransform(config) {
-  if (!config || !config.zyclopsEnabled) return config;
-  const providerHost = getZyclopsProviderHost();
-  if (!providerHost) {
-    console.warn(
-      `[NEWZNAB][${config.displayName}] Zyclops enabled but no NNTP host configured — skipping transform`,
-    );
-    return config;
-  }
-  const originalBaseUrl = `${config.endpoint}${config.apiPath}`;
-  const zyclopsApiKey = `${config.apiKey}&target=${encodeURIComponent(originalBaseUrl)}&provider_host=${encodeURIComponent(providerHost)}`;
-  return {
-    ...config,
-    endpoint: ZYCLOPS_ENDPOINT,
-    apiPath: ZYCLOPS_API_PATH,
-    apiKey: zyclopsApiKey,
-    baseUrl: `${ZYCLOPS_ENDPOINT}${ZYCLOPS_API_PATH}`,
-    _zyclopsOriginalEndpoint: config.endpoint,
-    _zyclopsOriginalApiPath: config.apiPath,
-    _zyclopsOriginalApiKey: config.apiKey,
-  };
-}
-
 function buildIndexerConfig(source, idx, { includeEmpty = false } = {}) {
   const key = String(idx).padStart(2, "0");
   const endpoint = toTrimmedString(source[`NEWZNAB_ENDPOINT_${key}`]);
@@ -591,8 +562,6 @@ function buildIndexerConfig(source, idx, { includeEmpty = false } = {}) {
   const isPaid = parseBoolean(paidRaw, false);
   const paidLimitRaw = source[`NEWZNAB_PAID_LIMIT_${key}`];
   const paidLimit = isPaid ? parsePaidLimit(paidLimitRaw, 6) : null;
-  const zyclopsRaw = source[`NEWZNAB_ZYCLOPS_${key}`];
-  const zyclopsEnabled = parseBoolean(zyclopsRaw, false);
   const searchUserAgent = toTrimmedString(source[`NEWZNAB_SEARCH_UA_${key}`]);
   const downloadUserAgent = toTrimmedString(
     source[`NEWZNAB_DOWNLOAD_UA_${key}`],
@@ -624,7 +593,6 @@ function buildIndexerConfig(source, idx, { includeEmpty = false } = {}) {
     enabled,
     isPaid,
     paidLimit,
-    zyclopsEnabled,
     searchUserAgent,
     downloadUserAgent,
     proxy,
@@ -633,7 +601,7 @@ function buildIndexerConfig(source, idx, { includeEmpty = false } = {}) {
     baseUrl: normalizedEndpoint ? `${normalizedEndpoint}${apiPath}` : "",
   };
 
-  return applyZyclopsTransform(rawConfig);
+  return rawConfig;
 }
 
 function buildIndexerConfigs(source = {}, options = {}) {

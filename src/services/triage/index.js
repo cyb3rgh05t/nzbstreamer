@@ -385,7 +385,8 @@ async function analyzeSingleNzb(raw, ctx) {
           details: { segmentId },
         });
       } else {
-        warnings.add('nntp-stat-error');
+        if (ctx.config?.statErrorBlocks) blockers.add('nntp-stat-error');
+        else warnings.add('nntp-stat-error');
         archiveFindings.push({
           source: 'nntp-stat',
           filename: archive.filename,
@@ -429,7 +430,8 @@ async function analyzeSingleNzb(raw, ctx) {
               details: { segmentId },
             });
           } else {
-            warnings.add('nntp-stat-error');
+            if (ctx.config?.statErrorBlocks) blockers.add('nntp-stat-error');
+            else warnings.add('nntp-stat-error');
             archiveFindings.push({
               source: 'nntp-stat',
               filename: file.filename,

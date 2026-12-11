@@ -23,18 +23,23 @@ function normalizeReleaseTitle(title) {
   return working;
 }
 
+const AIR_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 function parseRequestedEpisode(type, id, query = {}) {
   if (type !== 'series') return null;
 
   const rawId = String(id || '');
   const parts = rawId.split(':');
+  // Daily shows carry their air date through the stream URL so file selection can match date-named files.
+  const airDate = typeof query.airDate === 'string' && AIR_DATE_REGEX.test(query.airDate) ? query.airDate : null;
+  const withAirDate = (episode) => (airDate ? { ...episode, airDate } : episode);
 
   // Use the last two segments as season and episode (handles tmdb:<id>:S:E).
   if (parts.length >= 2) {
     const season = Number(parts[parts.length - 2]);
     const episode = Number(parts[parts.length - 1]);
     if (Number.isFinite(season) && Number.isFinite(episode)) {
-      return { season, episode };
+      return withAirDate({ season, episode });
     }
   }
 
@@ -42,7 +47,7 @@ function parseRequestedEpisode(type, id, query = {}) {
     const s = Number(query.season);
     const e = Number(query.episode);
     if (Number.isFinite(s) && Number.isFinite(e)) {
-      return { season: s, episode: e };
+      return withAirDate({ season: s, episode: e });
     }
   }
 
@@ -68,6 +73,17 @@ function fileMatchesEpisode(fileName, requestedEpisode) {
     `${s}x${String(e).padStart(2, '0')}`,
   ];
   if (patterns.some((pattern) => lower.includes(pattern))) return true;
+
+  if (requestedEpisode.airDate) {
+    const rawDate = String(requestedEpisode.airDate).trim();
+    const datePatterns = [
+      rawDate.replace(/-/g, '.'),
+      rawDate,
+      rawDate.replace(/-/g, ' '),
+      rawDate.replace(/-/g, ''),
+    ];
+    if (datePatterns.some((pattern) => lower.includes(pattern))) return true;
+  }
 
   // Season packs contain many episodes, so also understand S01E5, S01.E05,
   // "Season 1 Episode 5" and multi-episode files such as S01E05E06 / S01E05-E06.

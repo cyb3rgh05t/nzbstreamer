@@ -73,6 +73,12 @@ function toPositiveInt(value, defaultValue) {
   return Math.floor(parsed);
 }
 
+function toBoundedInt(value, defaultValue, min, max) {
+  const parsed = toFiniteNumber(value, undefined);
+  if (!Number.isFinite(parsed)) return defaultValue;
+  return Math.min(max, Math.max(min, Math.floor(parsed)));
+}
+
 function toBoolean(value, defaultValue = false) {
   if (value === undefined || value === null || value === '') return defaultValue;
   if (typeof value === 'boolean') return value;
@@ -225,6 +231,7 @@ module.exports = {
   stripTrailingSlashes,
   toFiniteNumber,
   toPositiveInt,
+  toBoundedInt,
   toBoolean,
   parseCommaList,
   parsePathList,
