@@ -1,3 +1,12 @@
+/* Inter is bundled so the three panels (Cloud, NZBStreamer, Komandorr) render the same font everywhere. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/assets/inter-latin.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
   /* Palette of the Nimbus panel (neutral greys, the same amber), shared with the StreamNet admin panel. */
@@ -1152,7 +1161,7 @@ button.ghost.danger:hover {
 }
 
 .advanced-filters textarea {
-  font-family: "JetBrains Mono", Consolas, monospace;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   font-size: 0.9rem;
   line-height: 1.5;
   min-height: 80px;
@@ -1204,7 +1213,7 @@ button.ghost.danger:hover {
 
 .example-category code {
   display: block;
-  font-family: "JetBrains Mono", Consolas, monospace;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   font-size: 0.85rem;
   color: var(--text-muted);
   line-height: 1.6;
@@ -1643,7 +1652,7 @@ button.ghost.danger:hover {
 
 /* Pattern Customization & Preview */
 .pattern-input {
-  font-family: "JetBrains Mono", "Consolas", "Monaco", monospace;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
   line-height: 1.5;
   white-space: pre;
   padding: 14px;
@@ -3733,16 +3742,16 @@ body:not(.has-config) #loadConfig {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  color: var(--text-primary);
-  border: 1px solid var(--border-soft);
-  background: var(--bg-card);
+  color: #141414;
+  border: 1px solid var(--theme-primary);
+  background: var(--theme-primary);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 body:not(.has-config) #loadConfig:hover {
-  color: var(--text-primary);
-  border-color: var(--line-strong);
-  background: var(--surface-raised);
+  color: #141414;
+  border-color: #f4bd3f;
+  background: #f4bd3f;
   filter: none;
 }
 body:not(.has-config) #loadConfig svg {
@@ -4317,4 +4326,18 @@ input[type="checkbox"]:disabled {
   .addon-metadata .addon-metadata-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.login-footer {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.8;
+  text-align: center;
+}
+.login-footer .heart {
+  color: #ef4444;
+}
+.has-config .login-footer {
+  display: none;
 }
